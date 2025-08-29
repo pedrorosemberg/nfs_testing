@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<notafiscal>
+    <nome>Empresa Exemplo Ltda</nome>
+    <data>2024-08-29</data>
+    <responsavel>João da Silva</responsavel>
+    <assinatura>___________________________</assinatura>
+    <status>Emitida</status>
+    <contrato>C-12345</contrato>
+    <notafiscal>NF-98765</notafiscal>
+    <valor>1500.00</valor>
+    <impostoiss>75.00</impostoiss>
+    <impostoicms>180.00</impostoicms>
+    <outrosimpostos>50.00</outrosimpostos>
+    <desconto>15.00</desconto>
+</notafiscal>

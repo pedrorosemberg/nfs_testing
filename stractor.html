@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nota Fiscal de Teste</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            -webkit-print-color-adjust: exact;
+            color-adjust: exact;
+        }
+        .invoice-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background-color: #fff;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .header {
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .grid-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        @media print {
+            body {
+                background-color: #fff;
+            }
+            .invoice-container {
+                box-shadow: none;
+                border-radius: 0;
+                margin: 0;
+                width: 100%;
+                padding: 0;
+            }
+            .no-print {
+                display: none;
+            }
+            .break-after {
+                page-break-after: always;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-4">
+
+    <div class="invoice-container">
+        <div class="header text-center">
+            <h1 class="text-3xl font-bold text-gray-800">Nota Fiscal de Teste</h1>
+            <p class="text-gray-500 mt-2">Carregue um arquivo XML para visualizar os dados.</p>
+        </div>
+
+        <div id="upload-section" class="mb-6 flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-4">
+            <input type="file" id="xml-file" accept=".xml" class="block w-full text-sm text-gray-500
+                file:mr-4 file:py-2 file:px-4
+                file:rounded-full file:border-0
+                file:text-sm file:font-semibold
+                file:bg-blue-50 file:text-blue-700
+                hover:file:bg-blue-100 transition-colors duration-300
+            ">
+            <button id="load-btn" class="w-full md:w-auto bg-blue-600 text-white px-6 py-2 rounded-full font-semibold shadow-md hover:bg-blue-700 transition duration-300">
+                Carregar XML
+            </button>
+        </div>
+        <p id="status-message" class="text-center text-sm text-gray-600 mb-4"></p>
+
+        <div id="invoice-details" class="space-y-6 hidden">
+            <!-- Os detalhes da nota fiscal serão injetados aqui pelo JavaScript -->
+        </div>
+
+        <div class="mt-8 pt-4 border-t-2 border-gray-200 hidden" id="footer-section">
+            <div class="flex flex-col md:flex-row justify-between items-center text-sm text-gray-500">
+                <p>&copy; 2024 Nota Fiscal de Teste. Todos os direitos reservados.</p>
+                <p class="mt-2 md:mt-0">Gerado em <span id="generation-date"></span></p>
+            </div>
+        </div>
+
+        <div class="mt-8 no-print text-center hidden" id="print-section">
+            <button onclick="window.print()" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold shadow-lg hover:bg-blue-700 transition duration-300">
+                Imprimir / Salvar PDF
+            </button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const xmlFileEl = document.getElementById('xml-file');
+            const loadBtn = document.getElementById('load-btn');
+            const invoiceDetails = document.getElementById('invoice-details');
+            const statusMessage = document.getElementById('status-message');
+            const footerSection = document.getElementById('footer-section');
+            const printSection = document.getElementById('print-section');
+            
+            loadBtn.addEventListener('click', () => {
+                const file = xmlFileEl.files[0];
+                if (!file) {
+                    statusMessage.textContent = 'Por favor, selecione um arquivo XML.';
+                    statusMessage.style.color = '#dc2626'; // Red
+                    return;
+                }
+
+                statusMessage.textContent = 'Carregando...';
+                statusMessage.style.color = '#4b5563'; // Gray
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const xmlString = e.target.result;
+                        const parser = new DOMParser();
+                        const xmlDoc = parser.parseFromString(xmlString, "application/xml");
+
+                        // Check for parser errors
+                        const errorNode = xmlDoc.querySelector('parsererror');
+                        if (errorNode) {
+                            throw new Error('Erro ao analisar o arquivo XML. Verifique a sintaxe.');
+                        }
+
+                        renderInvoice(xmlDoc);
+                        statusMessage.textContent = '';
+                    } catch (error) {
+                        statusMessage.textContent = `Erro: ${error.message}`;
+                        statusMessage.style.color = '#dc2626';
+                        console.error('Parsing error:', error);
+                        invoiceDetails.classList.add('hidden');
+                        footerSection.classList.add('hidden');
+                        printSection.classList.add('hidden');
+                    }
+                };
+                reader.onerror = function() {
+                    statusMessage.textContent = 'Erro ao ler o arquivo.';
+                    statusMessage.style.color = '#dc2626';
+                };
+                reader.readAsText(file);
+            });
+
+            function renderInvoice(xmlDoc) {
+                invoiceDetails.innerHTML = ''; // Clear previous content
+                const rootTag = xmlDoc.getElementsByTagName('notafiscal')[0];
+                if (!rootTag) {
+                    statusMessage.textContent = 'Arquivo XML inválido. A tag raiz <notafiscal> não foi encontrada.';
+                    statusMessage.style.color = '#dc2626';
+                    return;
+                }
+
+                const tags = [
+                    { tag: 'nome', label: 'Empresa' },
+                    { tag: 'data', label: 'Data de Emissão' },
+                    { tag: 'responsavel', label: 'Responsável' },
+                    { tag: 'status', label: 'Status' },
+                    { tag: 'contrato', label: 'Nº do Contrato' },
+                    { tag: 'notafiscal', label: 'Nº da Nota Fiscal' },
+                    { tag: 'valor', label: 'Valor Bruto' },
+                    { tag: 'impostoiss', label: 'ISS' },
+                    { tag: 'impostoicms', label: 'ICMS' },
+                    { tag: 'outrosimpostos', label: 'Outros Impostos' },
+                    { tag: 'desconto', label: 'Desconto' },
+                    { tag: 'assinatura', label: 'Assinatura' }
+                ];
+
+                tags.forEach(item => {
+                    const element = xmlDoc.getElementsByTagName(item.tag)[0];
+                    if (element) {
+                        const value = element.textContent;
+                        const formattedValue = (item.tag === 'valor' || item.tag.startsWith('imposto') || item.tag === 'desconto') ?
+                            `R$ ${parseFloat(value).toFixed(2).replace('.', ',')}` : value;
+
+                        const div = document.createElement('div');
+                        div.className = "flex justify-between items-center py-2 border-b last:border-b-0 border-gray-200";
+                        div.innerHTML = `
+                            <span class="text-gray-600 font-medium">${item.label}:</span>
+                            <span class="font-semibold text-gray-800">${formattedValue}</span>
+                        `;
+                        invoiceDetails.appendChild(div);
+                    }
+                });
+
+                const today = new Date();
+                document.getElementById('generation-date').textContent = today.toLocaleDateString('pt-BR');
+
+                invoiceDetails.classList.remove('hidden');
+                footerSection.classList.remove('hidden');
+                printSection.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
